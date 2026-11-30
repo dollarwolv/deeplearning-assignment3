@@ -9,7 +9,6 @@ from data import load_imdb, load_imdb_synth, load_xor
 
 def train(model, data, epochs, lr, seed):
     """Train the model and return per epoch accuracy."""
-    torch.manual_seed(seed)
     (x_batches, y_batches), validation_batches = data
 
     optimizer = optim.Adam(model.parameters(), lr=lr)
