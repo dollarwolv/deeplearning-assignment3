@@ -1,6 +1,7 @@
 import torch
 import torch.nn.functional as F
 import torch.optim as optim
+from torchgen import model
 
 from data import load_imdb, load_imdb_synth, load_xor
 from Q1 import create_batches
@@ -56,6 +57,15 @@ def evaluate(model, batches):
 
 def run(dataset_loader, pool, hyperparams):
     """run one experiment"""
+    (x_train, y_train), (x_val, y_val), (i2w, w2i), numcls = dataset_loader()
+    train_batches = create_batches(x_train, y_train, hyperparams['batch_size'])
+    val_batches = create_batches(x_val, y_val, hyperparams['batch_size'])
+    torch.manual_seed(hyperparams['seed'])
+    model = Net(len(i2w), numcls, pool)
+    return train(model, (train_batches, val_batches), epochs=hyperparams['epochs'],
+                 lr=hyperparams['lr'], seed=hyperparams['seed'])
+
+
     pass
 
 
@@ -68,7 +78,10 @@ if __name__ == "__main__":
     x_val_batches, y_val_batches = create_batches(x_val, y_val)
 
     imdb_net = Net(len(i2w), numcls, "mean")
-    train(imdb_net, ((x_batches, y_batches), (x_val_batches, y_val_batches)), epochs=5, lr=1e-3, seed=0)
+    a = train(imdb_net, ((x_batches, y_batches), (x_val_batches, y_val_batches)), epochs=5, lr=1e-3, seed=0)
+
+    hyperparams = {"seed" : 0,"batch_size":  128,"lr":1e-3,"epochs":5}
+    b = run(load_imdb,"mean",hyperparams)
 
     # IMDb-synth
     (synth_x_train, synth_y_train), (synth_x_test, synth_y_test), (i2w, w2i), numcls = load_imdb_synth()
