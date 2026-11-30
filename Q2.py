@@ -36,5 +36,5 @@ class Net(nn.Module):
 if __name__ == "__main__":
     (x_train, y_train), (x_val, y_val), (i2w, w2i), numcls = load_imdb(final=False)
     num_embeddings = len(i2w)
-    net = Net(len(i2w), numcls, "maxss")
+    net = Net(len(i2w), numcls, "max")
     print(f"Num of embeddings (vocab): {num_embeddings}\n\nNum of classes: {numcls}")
