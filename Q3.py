@@ -1,7 +1,6 @@
 import torch
 import torch.nn.functional as F
 import torch.optim as optim
-from torchgen import model
 
 from data import load_imdb, load_imdb_synth, load_xor
 from Q1 import create_batches
@@ -66,37 +65,14 @@ def run(dataset_loader, pool, hyperparams):
                  lr=hyperparams['lr'], seed=hyperparams['seed'])
 
 
-    pass
+
 
 
 
 if __name__ == "__main__":
+    results = {}
     # IMDb
-    (x_train, y_train), (x_val, y_val), (i2w, w2i), numcls = load_imdb(final=False)
-
-    x_batches, y_batches = create_batches(x_train, y_train)
-    x_val_batches, y_val_batches = create_batches(x_val, y_val)
-
-    imdb_net = Net(len(i2w), numcls, "mean")
-    a = train(imdb_net, ((x_batches, y_batches), (x_val_batches, y_val_batches)), epochs=5, lr=1e-3, seed=0)
-
     hyperparams = {"seed" : 0,"batch_size":  128,"lr":1e-3,"epochs":5}
-    b = run(load_imdb,"mean",hyperparams)
-
-    # IMDb-synth
-    (synth_x_train, synth_y_train), (synth_x_test, synth_y_test), (i2w, w2i), numcls = load_imdb_synth()
-
-    synth_x_batches, synth_y_batches = create_batches(synth_x_train, synth_y_train)
-    synth_x_val_batches, synth_y_val_batches = create_batches(synth_x_test, synth_y_test)
-
-    synth_net = Net(len(i2w), numcls, "mean")
-    train(synth_net, ((synth_x_batches, synth_y_batches), (synth_x_val_batches, synth_y_val_batches)), epochs=5, lr=1e-3, seed=0)
-
-    # XOR
-    (xor_x_train, xor_y_train), (xor_x_test, xor_y_test), (i2w, w2i), numcls = load_xor()
-
-    xor_x_batches, xor_y_batches = create_batches(xor_x_train, xor_y_train)
-    xor_x_val_batches, xor_y_val_batches = create_batches(xor_x_test, xor_y_test)
-
-    xor_net = Net(len(i2w), numcls, "mean")
-    train(xor_net, ((xor_x_batches, xor_y_batches), (xor_x_val_batches, xor_y_val_batches)), epochs=5, lr=1e-3, seed=0)
+    for loader in [load_imdb,load_imdb_synth,load_xor]:
+        for pool in ["mean", "max","select"]:
+            results[loader.__name__,pool] = run(loader, pool, hyperparams)
