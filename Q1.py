@@ -8,7 +8,7 @@ from data import load_imdb
 
 PAD_VALUE = 0
 
-def create_batches(word_list: list, label_list: list, batch_size: int = 100):
+def create_batches(word_list: list, label_list: list, batch_size: int = 100, max_length = None):
     """Create padded batches of a list."""
 
     # sort list of reviews by length of the review, from short to long reviews.
@@ -27,10 +27,13 @@ def create_batches(word_list: list, label_list: list, batch_size: int = 100):
         labels_slice = sorted_labels[i : i + batch_size]
 
         # pad list and make it np array
-        padded_array = np.array(list(zip_longest(*words_slice, fillvalue=PAD_VALUE))).T
+        padded = np.array(list(zip_longest(*words_slice, fillvalue=PAD_VALUE))).T
+        if max_length:
+            padded = padded[:,:max_length]
+
 
         # convert np array to tensor and append
-        words_batch = torch.tensor(padded_array, dtype=torch.long)
+        words_batch = torch.tensor(padded, dtype=torch.long)
         labels_batch = torch.tensor(labels_slice)
 
         word_batches.append(words_batch)
