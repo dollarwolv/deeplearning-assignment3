@@ -4,27 +4,27 @@ import torch.nn as nn
 from data import load_imdb
 
 
-
 class Net(nn.Module):
-    def __init__(self, vocab_size, num_classes, pool):
+    def __init__(self, vocab_size, num_classes, pool, attention=nn.Identity()):
         super().__init__()
         self.embedding = nn.Embedding(vocab_size, embedding_dim=300)
         self.linear = nn.Linear(300, num_classes)
+        self.attention = attention
         self.pool = pool
-
 
     def forward(self, x):
         # batch of words -> embedding layer
         embedded = self.embedding(x)
+        attentioned = self.attention(embedded)
 
         # embedding layer -> chosen pool along time dimension
 
         if self.pool == "mean":
-            pooled = torch.mean(embedded, 1)
-        elif self.pool =="max":
-            pooled = torch.max(embedded, 1).values
-        elif self.pool=="select":
-            pooled = embedded[:, 0, :]
+            pooled = torch.mean(attentioned, 1)
+        elif self.pool == "max":
+            pooled = torch.max(attentioned, 1).values
+        elif self.pool == "select":
+            pooled = attentioned[:, 0, :]
         else:
             raise ValueError("Unknown pool selected")
         # outputs = logits

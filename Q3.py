@@ -68,8 +68,8 @@ def run(dataset_loader, pool, hyperparams):
 
 if __name__ == "__main__":
     results = {}
-    # IMDb
     hyperparams = {"seed": 0, "batch_size": 128, "lr": 1e-3, "epochs": 5}
     for loader in [load_imdb, load_imdb_synth, load_xor]:
         for pool in ["mean", "max", "select"]:
             results[loader.__name__, pool] = run(loader, pool, hyperparams)
+            break
