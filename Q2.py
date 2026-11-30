@@ -20,14 +20,15 @@ class Net(nn.Module):
         # embedding layer -> chosen pool along time dimension
 
         if self.pool == "mean":
-            pool = torch.mean(embedded, 1)
+            pooled = torch.mean(embedded, 1)
         elif self.pool =="max":
-            pool = torch.max(embedded, 1).values
-        else: # else select pool
-            pool = embedded[:, 0, :]
-
+            pooled = torch.max(embedded, 1).values
+        elif self.pool=="select":
+            pooled = embedded[:, 0, :]
+        else:
+            raise ValueError("Unknown pool selected")
         # outputs = logits
-        logits = self.linear(pool)
+        logits = self.linear(pooled)
 
         return logits
 
@@ -35,5 +36,5 @@ class Net(nn.Module):
 if __name__ == "__main__":
     (x_train, y_train), (x_val, y_val), (i2w, w2i), numcls = load_imdb(final=False)
     num_embeddings = len(i2w)
-    net = Net(len(i2w), numcls, "max")
+    net = Net(len(i2w), numcls, "maxss")
     print(f"Num of embeddings (vocab): {num_embeddings}\n\nNum of classes: {numcls}")
