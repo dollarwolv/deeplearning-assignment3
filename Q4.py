@@ -7,7 +7,7 @@ from Q3 import train
 from data import load_imdb
 
 
-class SelfAttentionLayer(nn.Module):
+class VanillaSelfAttentionLayer(nn.Module):
 
     @staticmethod
     def forward(x):
