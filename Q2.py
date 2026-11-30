@@ -5,20 +5,13 @@ from data import load_imdb
 
 (x_train, y_train), (x_val, y_val), (i2w, w2i), numcls = load_imdb(final=False)
 
-# find size of the embedding space
-flat_list = [
-    item
-    for inner in x_train
-    for item in inner
-]
-
-num_embeddings = max(flat_list)
+num_embeddings = len(i2w)
 
 
 class Net(nn.Module):
     def __init__(self):
         super().__init__()
-        self.embedding = nn.Embedding(num_embeddings + 1, embedding_dim=300)
+        self.embedding = nn.Embedding(num_embeddings, embedding_dim=300)
         self.linear = nn.Linear(300, 2)
 
     def forward(self, x):
