@@ -2,9 +2,9 @@ import torch
 import torch.nn.functional as F
 import torch.optim as optim
 
-from data import load_imdb, load_imdb_synth, load_xor
 from Q1 import create_batches
 from Q2 import Net
+from data import load_imdb, load_imdb_synth, load_xor
 
 
 def train(model, data, epochs, lr, seed):
@@ -29,7 +29,7 @@ def train(model, data, epochs, lr, seed):
 
             # print statistics
             running_loss += loss.item()
-            if i % 10 == 9:    # print every 10 mini-batches
+            if i % 10 == 9:  # print every 10 mini-batches
                 print(f'[{epoch + 1}, {i + 1:5d}] loss: {running_loss / 10:.3f}')
                 running_loss = 0.0
 
@@ -37,6 +37,7 @@ def train(model, data, epochs, lr, seed):
         print(f'[{epoch + 1}] validation accuracy: {accuracies[-1]:.4f}')
 
     return accuracies
+
 
 def evaluate(model, batches):
     x_batches, y_batches = batches
@@ -54,6 +55,7 @@ def evaluate(model, batches):
 
     return correct / total
 
+
 def run(dataset_loader, pool, hyperparams):
     """run one experiment"""
     (x_train, y_train), (x_val, y_val), (i2w, w2i), numcls = dataset_loader()
@@ -65,14 +67,10 @@ def run(dataset_loader, pool, hyperparams):
                  lr=hyperparams['lr'], seed=hyperparams['seed'])
 
 
-
-
-
-
 if __name__ == "__main__":
     results = {}
     # IMDb
-    hyperparams = {"seed" : 0,"batch_size":  128,"lr":1e-3,"epochs":5}
-    for loader in [load_imdb,load_imdb_synth,load_xor]:
-        for pool in ["mean", "max","select"]:
-            results[loader.__name__,pool] = run(loader, pool, hyperparams)
+    hyperparams = {"seed": 0, "batch_size": 128, "lr": 1e-3, "epochs": 5}
+    for loader in [load_imdb, load_imdb_synth, load_xor]:
+        for pool in ["mean", "max", "select"]:
+            results[loader.__name__, pool] = run(loader, pool, hyperparams)
