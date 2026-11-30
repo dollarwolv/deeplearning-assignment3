@@ -1,7 +1,9 @@
 import torch
 from torch import nn
 
+from Q1 import create_batches
 from Q2 import Net
+from Q3 import train
 from data import load_imdb
 
 
@@ -14,8 +16,21 @@ class  SelfAttentionLayer(nn.Module):
         return normalise @ x
 
 
+def run(dataset_loader, pool, hyperparams):
+    """run one experiment"""
+    (x_train, y_train), (x_val, y_val), (i2w, w2i), numcls = dataset_loader()
+    train_batches = create_batches(x_train, y_train, hyperparams['batch_size'],max_length=256)
+    val_batches = create_batches(x_val, y_val, hyperparams['batch_size'],max_length=256)
+    torch.manual_seed(hyperparams['seed'])
+    model = Net(len(i2w), numcls, pool)
+    return train(model, (train_batches, val_batches), epochs=hyperparams['epochs'],
+                 lr=hyperparams['lr'], seed=hyperparams['seed'])
+
+
+
 if __name__=="__main__":
     (x_train, y_train), (x_val, y_val), (i2w, w2i), numcls = load_imdb(final=False)
+    hyperparams = {"seed": 0, "batch_size": 128, "lr": 1e-3, "epochs": 5}
+    run(load_imdb,"max",hyperparams)
 
-    net = Net(len(i2w), numcls, "max", attention=SelfAttentionLayer())
 
