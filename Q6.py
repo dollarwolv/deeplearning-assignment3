@@ -4,7 +4,7 @@ from torch import nn
 
 class FullSelfAttention(nn.Module):
 
-    def __init__(self, heads, emb):
+    def __init__(self, emb, heads):
         super().__init__()
         self.heads = heads
         self.to_keys = nn.Linear(emb, emb)
