@@ -72,4 +72,4 @@ if __name__ == "__main__":
     for loader in [load_imdb, load_imdb_synth, load_xor]:
         for pool in ["mean", "max", "select"]:
             results[loader.__name__, pool] = run(loader, pool, hyperparams)
-            break
+
