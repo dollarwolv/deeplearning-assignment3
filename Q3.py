@@ -82,7 +82,7 @@ if __name__ == "__main__":
 
     net_synth.eval()
     with torch.no_grad():
-        for x_batch, y_batch in zip(x_val_batches, y_val_batches):
+        for x_batch, y_batch in zip(synth_x_val_batches, synth_y_val_batches):
             outputs = net_synth(x_batch)
 
             _, predicted = torch.max(outputs, 1)
@@ -104,7 +104,7 @@ if __name__ == "__main__":
 
     net_xor.train()
     for epoch in range(5):
-        for i, (x_batch, y_batch) in enumerate(zip(synth_x_batches, synth_y_batches)):
+        for i, (x_batch, y_batch) in enumerate(zip(xor_x_batches, xor_y_batches)):
             optimizer.zero_grad()
             output = net_xor(x_batch)
 
@@ -124,7 +124,7 @@ if __name__ == "__main__":
 
     net_xor.eval()
     with torch.no_grad():
-        for x_batch, y_batch in zip(x_val_batches, y_val_batches):
+        for x_batch, y_batch in zip(xor_x_val_batches, xor_y_val_batches):
             outputs = net_xor(x_batch)
 
             _, predicted = torch.max(outputs, 1)
