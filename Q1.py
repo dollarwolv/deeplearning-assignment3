@@ -6,7 +6,7 @@ import torch
 
 from data import load_imdb
 
-batch_size = 100
+PAD_VALUE = 0
 
 def create_batches(word_list: list, label_list: list, batch_size: int = 100):
     """Create padded batches of a list."""
@@ -27,7 +27,7 @@ def create_batches(word_list: list, label_list: list, batch_size: int = 100):
         labels_slice = sorted_labels[i : i + batch_size]
 
         # pad list and make it np array
-        padded_array = np.array(list(zip_longest(*words_slice, fillvalue=0))).T
+        padded_array = np.array(list(zip_longest(*words_slice, fillvalue=PAD_VALUE))).T
 
         # convert np array to tensor and append
         words_batch = torch.tensor(padded_array, dtype=torch.long)
