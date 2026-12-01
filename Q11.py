@@ -1,5 +1,6 @@
 import torch
 from torch import nn
+import matplotlib.pyplot as plt
 
 from data import load_toy
 from Q6 import FullSelfAttention
@@ -65,13 +66,51 @@ def train(model, data, batch_size, context_size, steps, lr):
     optimizer = torch.optim.Adam(model.parameters(), lr=lr)
     loss_function = nn.CrossEntropyLoss()
 
+    model.train()
+
+    losses = []
+    for i in range(steps):
+        batch = get_batch(data, batch_size,context_size + 1)
+        x = batch[:, :-1]
+        y = batch[:, 1:]
+
+        optimizer.zero_grad()
+        predictions = model(x)
+        predictions = predictions.reshape(-1, predictions.size(-1))
+        y = y.reshape(-1)
+        loss = loss_function(predictions, y)
+        loss.backward()
+        optimizer.step()
+
+
+        losses.append(loss.item())  
+
+    return losses
+
+
 if __name__ == "__main__":
 
-    model = LanguageModel(vocab_size=40)
+    (train_data, val_data), (i2c, c2i) = load_toy(final=False)
 
-    x = torch.randint(0, 40, (2, 10))
+    vocab_size = len(i2c)
 
-    output = model(x)
+    model = LanguageModel(vocab_size=vocab_size)
 
-    print("Input shape:", x.shape)
-    print("Output shape:", output.shape)
+    losses = train(
+        model,
+        train_data,
+        batch_size=4,
+        context_size=32,
+        steps=100,
+        lr=0.001
+    )
+
+    print("Initial loss:", losses[0])
+    print("Final loss:", losses[-1])
+
+    plt.plot(losses)
+    plt.xlabel("Training step")
+    plt.ylabel("Cross-entropy loss")
+    plt.title("Q11 - Training loss")
+    plt.savefig("Q11_training_loss.png")
+    plt.show()
