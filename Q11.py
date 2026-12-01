@@ -36,21 +36,42 @@ class CausalSelfAttention(FullSelfAttention):
             return self.w_o(output)
 
 
-class LanguageModel(nn.module):
+class LanguageModel(nn.Module):
 
     def __init__(self,vocab_size, emb=300, heads=6, context_size=256, depth=6, dropout=0.1):
         super().__init__()
         self.embedding = nn.Embedding(vocab_size, emb)
-
-        pass
-
+        self.position_embedding = nn.Embedding(context_size, emb)
+        blocks = [TransformerBlock(emb, CausalSelfAttention, heads, dropout) for i in range(depth)]
+        self.blocks = nn.Sequential(*blocks)
+        self.output = nn.Linear(emb, vocab_size)
 
 
 
     def forward(self, x):
-        pass
+        embedded = self.embedding(x)
+        time = x.size(1)
+        positions = torch.arange(time)
+        positions_embedded = self.position_embedding(positions)
+
+        embedded += positions_embedded
+        blocks = self.blocks(embedded)
+
+        output = self.output(blocks)
+        return output
 
 
 def train(model, data, batch_size, context_size, steps, lr):
     optimizer = torch.optim.Adam(model.parameters(), lr=lr)
     loss_function = nn.CrossEntropyLoss()
+
+if __name__ == "__main__":
+
+    model = LanguageModel(vocab_size=40)
+
+    x = torch.randint(0, 40, (2, 10))
+
+    output = model(x)
+
+    print("Input shape:", x.shape)
+    print("Output shape:", output.shape)
