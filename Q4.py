@@ -24,7 +24,7 @@ def run(dataset_loader, pool, hyperparams):
     torch.manual_seed(hyperparams['seed'])
     model = Net(len(i2w), numcls, pool,attention=VanillaSelfAttentionLayer())
     return train(model, (train_batches, val_batches), epochs=hyperparams['epochs'],
-                 lr=hyperparams['lr'], seed=hyperparams['seed'])
+                 lr=hyperparams['lr'])
 
 
 if __name__ == "__main__":

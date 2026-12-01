@@ -7,30 +7,34 @@ from Q2 import Net
 from data import load_imdb, load_imdb_synth, load_xor
 
 
+def train_epoch(model,optimizer,x_batches,y_batches ):
+    model.train()
+    running_loss = 0.0
+    for i, (x_batch, y_batch) in enumerate(zip(x_batches, y_batches)):
+        optimizer.zero_grad()
+        output = model(x_batch)
+
+        loss = F.cross_entropy(output, y_batch)
+
+        loss.backward()
+        optimizer.step()
+
+        # print statistics
+        running_loss += loss.item()
+        if i % 10 == 9:  # print every 10 mini-batches
+            print(f'[{i + 1:5d}] loss: {running_loss / 10:.3f}')
+            running_loss = 0.0
+
+
 def train(model, data, epochs, lr):
     """Train the model and return per epoch accuracy."""
     (x_batches, y_batches), validation_batches = data
 
     optimizer = optim.Adam(model.parameters(), lr=lr)
-    running_loss = 0.0
     accuracies = []
 
     for epoch in range(epochs):
-        model.train()
-        for i, (x_batch, y_batch) in enumerate(zip(x_batches, y_batches)):
-            optimizer.zero_grad()
-            output = model(x_batch)
-
-            loss = F.cross_entropy(output, y_batch)
-
-            loss.backward()
-            optimizer.step()
-
-            # print statistics
-            running_loss += loss.item()
-            if i % 10 == 9:  # print every 10 mini-batches
-                print(f'[{epoch + 1}, {i + 1:5d}] loss: {running_loss / 10:.3f}')
-                running_loss = 0.0
+        train_epoch(model,optimizer,x_batches,y_batches)
 
         accuracies.append(evaluate(model, validation_batches))
         print(f'[{epoch + 1}] validation accuracy: {accuracies[-1]:.4f}')
@@ -63,7 +67,7 @@ def run(dataset_loader, pool, hyperparams):
     torch.manual_seed(hyperparams['seed'])
     model = Net(len(i2w), numcls, pool)
     return train(model, (train_batches, val_batches), epochs=hyperparams['epochs'],
-                 lr=hyperparams['lr'], seed=hyperparams['seed'])
+                 lr=hyperparams['lr'])
 
 
 if __name__ == "__main__":
