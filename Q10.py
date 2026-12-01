@@ -16,11 +16,12 @@ def get_batch(data, b, l):
     return batch.long()
 
 
-test_data = torch.arange(20)
 
-batch = get_batch(test_data, 4, 5)
+if __name__ == "__main__":
+    test_data = torch.arange(20)
+    batch = get_batch(test_data, 4, 5)
 
-print(batch)
-print(batch.shape)
-print(batch.dtype)
-print(batch.requires_grad)
+    print(batch)
+    print(batch.shape)
+    print(batch.dtype)
+    print(batch.requires_grad)
