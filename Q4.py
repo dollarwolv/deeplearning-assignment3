@@ -22,7 +22,7 @@ def run(dataset_loader, pool, hyperparams):
     train_batches = create_batches(x_train, y_train, hyperparams['batch_size'], max_length=256)
     val_batches = create_batches(x_val, y_val, hyperparams['batch_size'], max_length=256)
     torch.manual_seed(hyperparams['seed'])
-    model = Net(len(i2w), numcls, pool)
+    model = Net(len(i2w), numcls, pool,attention=VanillaSelfAttentionLayer())
     return train(model, (train_batches, val_batches), epochs=hyperparams['epochs'],
                  lr=hyperparams['lr'], seed=hyperparams['seed'])
 
