@@ -26,6 +26,11 @@ class CausalSelfAttention(FullSelfAttention):
     
             weights = q @ k.transpose(-2, -1)
             scaled = weights / (hemb ** 0.5)
+
+            rows, cols = torch.triu_indices(time, time, offset=1)
+
+            scaled[...,rows,cols] = float("-inf")
+
             normalise = torch.softmax(scaled, dim=-1)
             output = (normalise @ v).transpose(1, 2).reshape(batch, time, emb)
             return self.w_o(output)
