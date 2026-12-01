@@ -7,7 +7,8 @@ from Q2 import Net
 from data import load_imdb, load_imdb_synth, load_xor
 
 
-def train_epoch(model,optimizer,x_batches,y_batches ):
+def train_epoch(model, optimizer, x_batches, y_batches):
+    """Run one iteration over on batch"""
     model.train()
     running_loss = 0.0
     for i, (x_batch, y_batch) in enumerate(zip(x_batches, y_batches)):
@@ -34,7 +35,7 @@ def train(model, data, epochs, lr):
     accuracies = []
 
     for epoch in range(epochs):
-        train_epoch(model,optimizer,x_batches,y_batches)
+        train_epoch(model, optimizer, x_batches, y_batches)
 
         accuracies.append(evaluate(model, validation_batches))
         print(f'[{epoch + 1}] validation accuracy: {accuracies[-1]:.4f}')
@@ -76,4 +77,3 @@ if __name__ == "__main__":
     for loader in [load_imdb, load_imdb_synth, load_xor]:
         for pool in ["mean", "max", "select"]:
             results[loader.__name__, pool] = run(loader, pool, hyperparams)
-
