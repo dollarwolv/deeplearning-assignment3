@@ -7,7 +7,7 @@ from Q2 import Net
 from data import load_imdb, load_imdb_synth, load_xor
 
 
-def train(model, data, epochs, lr, seed):
+def train(model, data, epochs, lr):
     """Train the model and return per epoch accuracy."""
     (x_batches, y_batches), validation_batches = data
 
