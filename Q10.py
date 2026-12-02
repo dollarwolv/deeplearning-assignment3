@@ -1,8 +1,6 @@
 import torch
 from data import load_toy
 
-(train, val), (i2c, c2i) = load_toy(final=False)
-
 def get_batch(data, b, l):
     "Takes dataset and slices out b instances of length l and returns the batch"
 
@@ -18,6 +16,9 @@ def get_batch(data, b, l):
 
 
 if __name__ == "__main__":
+
+    (train, val), (i2c, c2i) = load_toy(final=False)
+    
     test_data = torch.arange(20)
     batch = get_batch(test_data, 4, 5)
 
