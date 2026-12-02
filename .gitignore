@@ -1,1 +1,7 @@
 *.gz
+__pycache__/
+.idea/
+.DS_Store
+runs/
+results/
+plots/
