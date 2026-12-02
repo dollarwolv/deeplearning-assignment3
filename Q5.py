@@ -64,7 +64,7 @@ if __name__ == "__main__":
     output = Path("results/q5")
     output.mkdir(parents=True, exist_ok=True)
 
-    for loader in [load_imdb_synth, load_xor, load_imdb]:
+    for loader in [load_imdb_synth, load_xor]:
         study = search(loader, simple_attention_model, f"runs/q5/{loader.__name__}", n_trials=60, seed=0)
         study.trials_dataframe().to_csv(output / f"{loader.__name__}.csv", index=False)
         print(f"{loader.__name__}: best validation accuracy {study.best_value:.4f}, {study.best_params}")
