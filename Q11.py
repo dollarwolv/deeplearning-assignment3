@@ -64,6 +64,8 @@ class LanguageModel(nn.Module):
 
 def train(model, data, batch_size, context_size, steps, lr):
     optimizer = torch.optim.Adam(model.parameters(), lr=lr)
+    
+    # cross entropy loss already applies the softmax, hence no need for it later
     loss_function = nn.CrossEntropyLoss()
 
     model.train()
