@@ -86,5 +86,5 @@ if __name__ == "__main__":
         study.trials_dataframe().to_csv(output / f"{loader.__name__}.csv", index=False)
         print(f"{loader.__name__}: best validation accuracy {study.best_value:.4f}, {study.best_params}")
 
-    # run imdb with no tuning compare with tuned parameters for the synth imdb task (cheaper, maybe we will have some transfer learning)
+    # run imdb with "guessed" tuning from the runs
     run(load_imdb, "select", {"seed": 0, "batch_size": 32, "lr": 3e-3, "epochs": 5},"q5")
