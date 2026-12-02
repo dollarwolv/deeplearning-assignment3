@@ -10,7 +10,6 @@ from data import load_imdb, load_imdb_synth, load_xor
 def train_epoch(model, optimizer, x_batches, y_batches):
     """Run one iteration over on batch"""
     model.train()
-    running_loss = 0.0
     for i, (x_batch, y_batch) in enumerate(zip(x_batches, y_batches)):
         optimizer.zero_grad()
         output = model(x_batch)
@@ -19,12 +18,6 @@ def train_epoch(model, optimizer, x_batches, y_batches):
 
         loss.backward()
         optimizer.step()
-
-        # print statistics
-        running_loss += loss.item()
-        if i % 10 == 9:  # print every 10 mini-batches
-            print(f'[{i + 1:5d}] loss: {running_loss / 10:.3f}')
-            running_loss = 0.0
 
 
 def train(model, data, epochs, lr):
