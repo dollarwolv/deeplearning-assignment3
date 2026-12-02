@@ -8,7 +8,7 @@ from torch.utils.tensorboard import SummaryWriter
 from Q1 import create_batches
 from Q2 import Net
 from Q3 import train_epoch, evaluate, log_epoch
-from Q4 import VanillaSelfAttentionLayer
+from Q4 import VanillaSelfAttentionLayer, run
 from data import load_imdb_synth, load_xor, load_imdb
 
 MAX_EPOCHS = 81
@@ -61,10 +61,18 @@ def search(dataset_loader, build_model, log_dir, n_trials, seed, max_epochs=MAX_
 
 
 if __name__ == "__main__":
+    torch.set_num_threads(1)
     output = Path("results/q5")
     output.mkdir(parents=True, exist_ok=True)
+    studies = {}
 
     for loader in [load_imdb_synth, load_xor]:
         study = search(loader, simple_attention_model, f"runs/q5/{loader.__name__}", n_trials=60, seed=0)
+        studies[loader.__name__] = study
         study.trials_dataframe().to_csv(output / f"{loader.__name__}.csv", index=False)
         print(f"{loader.__name__}: best validation accuracy {study.best_value:.4f}, {study.best_params}")
+
+    # run imdb with no tuning compare with tuned parameters for the synth imdb task (cheaper, maybe we will have some transfer learning)
+    run(load_imdb, "select", {"seed": 0, "batch_size": 64, "lr": 1e-3, "epochs": 5})
+    imdb_hyperparams = {**studies["load_imdb_synth"].best_params, "seed": 0, "epochs": 5}
+    run(load_imdb, "select", imdb_hyperparams)
