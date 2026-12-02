@@ -24,6 +24,16 @@ def read_trials(search_dir):
     return {trial.name: read_run(trial) for trial in trials}
 
 
+def is_search(run_dir):
+    return bool(list(Path(run_dir).glob("trial_*")))
+
+
+def best_accuracy(run_dir):
+    """Best validation accuracy of a run, or of all trials for a search."""
+    runs = read_trials(run_dir).values() if is_search(run_dir) else [read_run(run_dir)]
+    return max(max(accuracy) for accuracy, loss in runs)
+
+
 def plot_curves(acc_ax, loss_ax, accuracy, loss, **style):
     epochs = range(1, len(accuracy) + 1)
     acc_ax.plot(epochs, accuracy, **style)
@@ -31,7 +41,7 @@ def plot_curves(acc_ax, loss_ax, accuracy, loss, **style):
 
 
 def plot_search(acc_ax, loss_ax, search_dir, label, color):
-    """Draw every trial in grey and the best one, like optuna picks it, in color on top."""
+    """Draw every trial faded and the best one, like optuna picks it, in color on top."""
     trials = read_trials(search_dir)
     for accuracy, loss in trials.values():
         plot_curves(acc_ax, loss_ax, accuracy, loss, color=color, alpha=0.15, linewidth=0.8)
@@ -46,7 +56,7 @@ def plot(title, run_dirs, output):
 
     for run_dir, color in zip(run_dirs, plt.rcParams["axes.prop_cycle"].by_key()["color"]):
         label = run_dir.removeprefix("runs/")
-        if list(Path(run_dir).glob("trial_*")):
+        if is_search(run_dir):
             plot_search(acc_ax, loss_ax, run_dir, label, color)
         else:
             plot_curves(acc_ax, loss_ax, *read_run(run_dir), color=color, label=label)
@@ -67,8 +77,19 @@ if __name__ == "__main__":
     output.mkdir(exist_ok=True)
 
     comparisons = {
-        "xor": ["runs/q3/load_xor_select", "runs/q5/load_xor"],
-        "imdb_synth": ["runs/q3/load_imdb_synth_select", "runs/q5/load_imdb_synth"],
+        "xor": ["runs/q5/load_xor"],
+        "imdb_synth": ["runs/q5/load_imdb_synth"],
     }
     for name, run_dirs in comparisons.items():
         plot(name, run_dirs, output / f"{name}.png")
+
+    table = [
+        "runs/q3/load_xor_select", "runs/q5/load_xor",
+        "runs/q3/load_imdb_synth_select", "runs/q5/load_imdb_synth",
+        "runs/q3/load_imdb_select", "runs/q5/load_imdb_select",
+    ]
+    for run_dir in table:
+        if not Path(run_dir).exists():
+            print(f"{run_dir}: not run yet")
+            continue
+        print(f"{run_dir}: best validation accuracy {best_accuracy(run_dir):.4f}")
