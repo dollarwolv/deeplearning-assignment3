@@ -14,6 +14,7 @@ from data import load_imdb_synth, load_xor, load_imdb
 MAX_EPOCHS = 100
 BATCH_SIZES = [8, 16, 32, 64, 128]
 SOLVED_ACCURACY = 0.99
+PATIENCE = 20
 
 
 def simple_attention_model(trial, vocab_size, num_classes):
@@ -46,14 +47,21 @@ def make_objective(dataset_loader, build_model, log_dir, max_epochs, seed):
         optimizer = make_optimizer(trial, model, lr)
 
         best_accuracy = 0.0
+        epochs_without_improvement = 0
         with SummaryWriter(f"{log_dir}/trial_{trial.number}", flush_secs=10) as writer:
             for epoch in range(1, max_epochs + 1):
                 train_loss = train_epoch(model, optimizer, x_batches, y_batches)
                 accuracy = evaluate(model, val_batches)
-                best_accuracy = max(best_accuracy, accuracy)
                 log_epoch(writer, epoch, train_loss, accuracy)
 
-                if accuracy >= SOLVED_ACCURACY:
+                # I added patience (we need to state in the report) because it took wayyy to long to run one experiment
+                if accuracy > best_accuracy:
+                    best_accuracy = accuracy
+                    epochs_without_improvement = 0
+                else:
+                    epochs_without_improvement += 1
+
+                if accuracy >= SOLVED_ACCURACY or epochs_without_improvement >= PATIENCE:
                     break
 
                 trial.report(accuracy, epoch)
