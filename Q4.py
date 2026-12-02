@@ -17,14 +17,14 @@ class VanillaSelfAttentionLayer(nn.Module):
         return normalise @ x
 
 
-def run(dataset_loader, pool, hyperparams):
+def run(dataset_loader, pool, hyperparams,q_num):
     """run one experiment"""
     (x_train, y_train), (x_val, y_val), (i2w, w2i), numcls = dataset_loader()
     train_batches = create_batches(x_train, y_train, hyperparams['batch_size'], max_length=256)
     val_batches = create_batches(x_val, y_val, hyperparams['batch_size'], max_length=256)
     torch.manual_seed(hyperparams['seed'])
     model = Net(len(i2w), numcls, pool, attention=VanillaSelfAttentionLayer())
-    with SummaryWriter(f"runs/q4/{dataset_loader.__name__}_{pool}", flush_secs=10) as writer:
+    with SummaryWriter(f"runs/{q_num}/{dataset_loader.__name__}_{pool}", flush_secs=10) as writer:
         return train(model, (train_batches, val_batches), epochs=hyperparams['epochs'],
                      lr=hyperparams['lr'], writer=writer)
 
@@ -32,4 +32,4 @@ def run(dataset_loader, pool, hyperparams):
 if __name__ == "__main__":
     (x_train, y_train), (x_val, y_val), (i2w, w2i), numcls = load_imdb(final=False)
     hyperparams = {"seed": 0, "batch_size": 128, "lr": 1e-3, "epochs": 1}  # one epoch only to show e2e functionality
-    run(load_imdb, "max", hyperparams)
+    run(load_imdb, "max", hyperparams,"q4")

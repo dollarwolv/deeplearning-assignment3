@@ -87,4 +87,4 @@ if __name__ == "__main__":
         print(f"{loader.__name__}: best validation accuracy {study.best_value:.4f}, {study.best_params}")
 
     # run imdb with no tuning compare with tuned parameters for the synth imdb task (cheaper, maybe we will have some transfer learning)
-    run(load_imdb, "select", {"seed": 0, "batch_size": 32, "lr": 3e-3, "epochs": 5})
+    run(load_imdb, "select", {"seed": 0, "batch_size": 32, "lr": 3e-3, "epochs": 5},"q5")
