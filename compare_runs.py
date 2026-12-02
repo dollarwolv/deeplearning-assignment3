@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+from matplotlib.ticker import MaxNLocator
 from tensorboard.backend.event_processing.event_accumulator import EventAccumulator
 
 CHANCE_ACCURACY = 0.5
@@ -35,6 +36,7 @@ def best_accuracy(run_dir):
 
 
 def plot_curves(acc_ax, loss_ax, accuracy, loss, **style):
+    # pass a marker for runs that can stop after one epoch, a line through one point draws nothing
     epochs = range(1, len(accuracy) + 1)
     acc_ax.plot(epochs, accuracy, **style)
     loss_ax.plot(epochs, loss, **style)
@@ -48,7 +50,8 @@ def plot_search(acc_ax, loss_ax, search_dir, label, color):
 
     # max keeps the first of equal values, so ties go to the first trial like in optuna
     best = max(trials, key=lambda name: max(trials[name][0]))
-    plot_curves(acc_ax, loss_ax, *trials[best], color=color, label=f"{label} ({best}, all trials faded)")
+    plot_curves(acc_ax, loss_ax, *trials[best], color=color, marker="o", markersize=3,
+                label=f"{label} ({best}, all trials faded)")
 
 
 def plot(title, run_dirs, output):
@@ -59,12 +62,15 @@ def plot(title, run_dirs, output):
         if is_search(run_dir):
             plot_search(acc_ax, loss_ax, run_dir, label, color)
         else:
-            plot_curves(acc_ax, loss_ax, *read_run(run_dir), color=color, label=label)
+            plot_curves(acc_ax, loss_ax, *read_run(run_dir), color=color, marker="o", markersize=3, label=label)
 
     acc_ax.axhline(CHANCE_ACCURACY, color="black", linestyle="--", linewidth=0.8, label="chance")
-    acc_ax.set(xlabel="epoch", ylabel="validation accuracy", ylim=(0.4, 1.0))
+    # the top sits a bit above 1 so runs that solve the task are not hidden by the frame
+    acc_ax.set(xlabel="epoch", ylabel="validation accuracy", ylim=(0.4, 1.02))
     # diverging trials reach a loss above 2 and would squash the curves that matter
     loss_ax.set(xlabel="epoch", ylabel="train loss", ylim=(0, 1.2))
+    for ax in (acc_ax, loss_ax):
+        ax.xaxis.set_major_locator(MaxNLocator(integer=True))
     acc_ax.legend()
     fig.suptitle(title)
     fig.tight_layout()
@@ -84,9 +90,9 @@ if __name__ == "__main__":
         plot(name, run_dirs, output / f"{name}.png")
 
     table = [
-        "runs/q3/load_xor_select", "runs/q5/load_xor",
-        "runs/q3/load_imdb_synth_select", "runs/q5/load_imdb_synth",
-        "runs/q3/load_imdb_select", "runs/q5/load_imdb_select",
+        "runs/q3/load_xor_select", "runs/q5/load_xor", "runs/q7/load_xor",
+        "runs/q3/load_imdb_synth_select", "runs/q5/load_imdb_synth", "runs/q7/load_imdb_synth",
+        "runs/q3/load_imdb_select", "runs/q5/load_imdb_select", "runs/q7/load_imdb_select",
     ]
     for run_dir in table:
         if not Path(run_dir).exists():
