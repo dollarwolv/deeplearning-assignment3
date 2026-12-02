@@ -1,5 +1,6 @@
 import torch
 from torch import nn
+from torch.utils.tensorboard import SummaryWriter
 
 from Q1 import create_batches
 from Q2 import Net
@@ -23,8 +24,9 @@ def run(dataset_loader, pool, hyperparams):
     val_batches = create_batches(x_val, y_val, hyperparams['batch_size'], max_length=256)
     torch.manual_seed(hyperparams['seed'])
     model = Net(len(i2w), numcls, pool, attention=VanillaSelfAttentionLayer())
-    return train(model, (train_batches, val_batches), epochs=hyperparams['epochs'],
-                 lr=hyperparams['lr'])
+    with SummaryWriter(f"runs/q4/{dataset_loader.__name__}_{pool}", flush_secs=10) as writer:
+        return train(model, (train_batches, val_batches), epochs=hyperparams['epochs'],
+                     lr=hyperparams['lr'], writer=writer)
 
 
 if __name__ == "__main__":

@@ -3,12 +3,13 @@ from pathlib import Path
 import optuna
 import torch
 import torch.optim as optim
+from torch.utils.tensorboard import SummaryWriter
 
 from Q1 import create_batches
 from Q2 import Net
-from Q3 import train_epoch, evaluate
+from Q3 import train_epoch, evaluate, log_epoch
 from Q4 import VanillaSelfAttentionLayer
-from data import load_imdb_synth, load_xor
+from data import load_imdb_synth, load_xor, load_imdb
 
 MAX_EPOCHS = 81
 BATCH_SIZES = [8, 16, 32, 64, 128]
@@ -18,7 +19,7 @@ def simple_attention_model(trial, vocab_size, num_classes):
     return Net(vocab_size, num_classes, "select", attention=VanillaSelfAttentionLayer())
 
 
-def make_objective(dataset_loader, build_model, max_epochs, seed):
+def make_objective(dataset_loader, build_model, log_dir, max_epochs, seed):
     """Load the data once and return the function optuna calls for every trial."""
     (x_train, y_train), (x_val, y_val), (i2w, w2i), numcls = dataset_loader()
 
@@ -34,26 +35,28 @@ def make_objective(dataset_loader, build_model, max_epochs, seed):
         optimizer = optim.Adam(model.parameters(), lr=lr)
 
         best_accuracy = 0.0
-        for epoch in range(1, max_epochs + 1):
-            train_epoch(model, optimizer, x_batches, y_batches)
-            accuracy = evaluate(model, val_batches)
-            best_accuracy = max(best_accuracy, accuracy)
+        with SummaryWriter(f"{log_dir}/trial_{trial.number}", flush_secs=10) as writer:
+            for epoch in range(1, max_epochs + 1):
+                train_loss = train_epoch(model, optimizer, x_batches, y_batches)
+                accuracy = evaluate(model, val_batches)
+                best_accuracy = max(best_accuracy, accuracy)
+                log_epoch(writer, epoch, train_loss, accuracy)
 
-            trial.report(accuracy, epoch)
-            if trial.should_prune():
-                raise optuna.TrialPruned()
+                trial.report(accuracy, epoch)
+                if trial.should_prune():
+                    raise optuna.TrialPruned()
 
         return best_accuracy
 
     return objective
 
 
-def search(dataset_loader, build_model, n_trials, seed, max_epochs=MAX_EPOCHS):
+def search(dataset_loader, build_model, log_dir, n_trials, seed, max_epochs=MAX_EPOCHS):
     """Successive halving: at epochs 3, 9, 27, ... only the best third of the trials continues."""
     study = optuna.create_study(direction="maximize",
                                 sampler=optuna.samplers.TPESampler(seed=seed),
                                 pruner=optuna.pruners.SuccessiveHalvingPruner(min_resource=3, reduction_factor=3))
-    study.optimize(make_objective(dataset_loader, build_model, max_epochs, seed), n_trials=n_trials)
+    study.optimize(make_objective(dataset_loader, build_model, log_dir, max_epochs, seed), n_trials=n_trials)
     return study
 
 
@@ -61,7 +64,7 @@ if __name__ == "__main__":
     output = Path("results/q5")
     output.mkdir(parents=True, exist_ok=True)
 
-    for loader in [load_imdb_synth, load_xor]:
-        study = search(loader, simple_attention_model, n_trials=60, seed=0)
+    for loader in [load_imdb_synth, load_xor, load_imdb]:
+        study = search(loader, simple_attention_model, f"runs/q5/{loader.__name__}", n_trials=60, seed=0)
         study.trials_dataframe().to_csv(output / f"{loader.__name__}.csv", index=False)
         print(f"{loader.__name__}: best validation accuracy {study.best_value:.4f}, {study.best_params}")
