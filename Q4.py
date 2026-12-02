@@ -1,5 +1,6 @@
 import torch
 from torch import nn
+from torch.utils.tensorboard import SummaryWriter
 
 from Q1 import create_batches
 from Q2 import Net
@@ -16,18 +17,18 @@ class VanillaSelfAttentionLayer(nn.Module):
         return normalise @ x
 
 
-def run(dataset_loader, pool, hyperparams):
+def run(dataset_loader, pool, hyperparams, log_dir, build_attention=VanillaSelfAttentionLayer):
     """run one experiment"""
     (x_train, y_train), (x_val, y_val), (i2w, w2i), numcls = dataset_loader()
     train_batches = create_batches(x_train, y_train, hyperparams['batch_size'], max_length=256)
     val_batches = create_batches(x_val, y_val, hyperparams['batch_size'], max_length=256)
     torch.manual_seed(hyperparams['seed'])
-    model = Net(len(i2w), numcls, pool)
-    return train(model, (train_batches, val_batches), epochs=hyperparams['epochs'],
-                 lr=hyperparams['lr'], seed=hyperparams['seed'])
+    model = Net(len(i2w), numcls, pool, attention=build_attention())
+    with SummaryWriter(f"{log_dir}/{dataset_loader.__name__}_{pool}", flush_secs=10) as writer:
+        return train(model, (train_batches, val_batches), epochs=hyperparams['epochs'],
+                     lr=hyperparams['lr'], writer=writer)
 
 
 if __name__ == "__main__":
-    (x_train, y_train), (x_val, y_val), (i2w, w2i), numcls = load_imdb(final=False)
     hyperparams = {"seed": 0, "batch_size": 128, "lr": 1e-3, "epochs": 1}  # one epoch only to show e2e functionality
-    run(load_imdb, "max", hyperparams)
+    run(load_imdb, "max", hyperparams, "runs/q4")
