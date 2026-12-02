@@ -1,0 +1,9 @@
+torch>=2.2
+numpy
+tqdm
+wget
+matplotlib
+tensorboard
+optuna
+jupyter
+pandas
