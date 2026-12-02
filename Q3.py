@@ -1,6 +1,7 @@
 import torch
 import torch.nn.functional as F
 import torch.optim as optim
+from torch.utils.tensorboard import SummaryWriter
 
 from Q1 import create_batches
 from Q2 import Net
@@ -8,9 +9,10 @@ from data import load_imdb, load_imdb_synth, load_xor
 
 
 def train_epoch(model, optimizer, x_batches, y_batches):
-    """Run one iteration over on batch"""
+    """Run one pass over the training batches and return the average loss."""
     model.train()
-    for i, (x_batch, y_batch) in enumerate(zip(x_batches, y_batches)):
+    total_loss = 0.0
+    for x_batch, y_batch in zip(x_batches, y_batches):
         optimizer.zero_grad()
         output = model(x_batch)
 
@@ -18,9 +20,17 @@ def train_epoch(model, optimizer, x_batches, y_batches):
 
         loss.backward()
         optimizer.step()
+        total_loss += loss.item()
+
+    return total_loss / len(x_batches)
 
 
-def train(model, data, epochs, lr):
+def log_epoch(writer, epoch, train_loss, validation_accuracy):
+    writer.add_scalar("loss/train", train_loss, epoch)
+    writer.add_scalar("accuracy/validation", validation_accuracy, epoch)
+
+
+def train(model, data, epochs, lr, writer):
     """Train the model and return per epoch accuracy."""
     (x_batches, y_batches), validation_batches = data
 
@@ -28,10 +38,10 @@ def train(model, data, epochs, lr):
     accuracies = []
 
     for epoch in range(epochs):
-        train_epoch(model, optimizer, x_batches, y_batches)
-
+        train_loss = train_epoch(model, optimizer, x_batches, y_batches)
         accuracies.append(evaluate(model, validation_batches))
-        print(f'[{epoch + 1}] validation accuracy: {accuracies[-1]:.4f}')
+        log_epoch(writer, epoch + 1, train_loss, accuracies[-1])
+        print(f'[{epoch + 1}] loss: {train_loss:.3f}  validation accuracy: {accuracies[-1]:.4f}')
 
     return accuracies
 
@@ -60,8 +70,9 @@ def run(dataset_loader, pool, hyperparams):
     val_batches = create_batches(x_val, y_val, hyperparams['batch_size'])
     torch.manual_seed(hyperparams['seed'])
     model = Net(len(i2w), numcls, pool)
-    return train(model, (train_batches, val_batches), epochs=hyperparams['epochs'],
-                 lr=hyperparams['lr'])
+    with SummaryWriter(f"runs/q3/{dataset_loader.__name__}_{pool}", flush_secs=10) as writer:
+        return train(model, (train_batches, val_batches), epochs=hyperparams['epochs'],
+                     lr=hyperparams['lr'], writer=writer)
 
 
 if __name__ == "__main__":
