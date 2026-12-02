@@ -1,55 +1,67 @@
-from dataclasses import dataclass
+from pathlib import Path
 
-import numpy as np
+import optuna
 import torch
+import torch.optim as optim
 
 from Q1 import create_batches
 from Q2 import Net
-from Q3 import train
+from Q3 import train_epoch, evaluate
 from Q4 import VanillaSelfAttentionLayer
-from data import load_imdb, load_imdb_synth, load_xor
+from data import load_imdb_synth, load_xor
 
+MAX_EPOCHS = 81
 BATCH_SIZES = [8, 16, 32, 64, 128]
-LEARNING_RATE_RANGE = (1e-4, 3e-2)
 
 
-@dataclass(frozen=True)
-class Config:
-    learning_rate: float
-    batch_size: int
+def simple_attention_model(trial, vocab_size, num_classes):
+    return Net(vocab_size, num_classes, "select", attention=VanillaSelfAttentionLayer())
 
 
-def optuna_config(trial):
-    return Config(learning_rate=trial.suggest_float('learning_rate', *LEARNING_RATE_RANGE, log=True),
-                  batch_size=trial.suggest_categorical('batch_size', BATCH_SIZES))
-
-
-def random_config(generator):
-    low, high = np.log([1e-3, 0.3])
-    return {"learning_rate": float(np.exp(generator.uniform(low, high))),
-            "batch_size": int(generator.choice([32, 64, 128, 256, 512]))}
-
-
-def search(loader, pool):
-    generator = np.random.default_rng(seed)
-
-
-def run(dataset_loader, pool, hyperparams):
-    """run one experiment"""
+def make_objective(dataset_loader, build_model, max_epochs, seed):
+    """Load the data once and return the function optuna calls for every trial."""
     (x_train, y_train), (x_val, y_val), (i2w, w2i), numcls = dataset_loader()
-    train_batches = create_batches(x_train, y_train, hyperparams['batch_size'], max_length=256)
-    val_batches = create_batches(x_val, y_val, hyperparams['batch_size'], max_length=256)
-    torch.manual_seed(hyperparams['seed'])
-    model = Net(len(i2w), numcls, pool, attention=VanillaSelfAttentionLayer())
-    return train(model, (train_batches, val_batches), epochs=hyperparams['epochs'],
-                 lr=hyperparams['lr'])
+
+    def objective(trial):
+        lr = trial.suggest_float('lr', 1e-4, 3e-2, log=True)
+        batch_size = trial.suggest_categorical('batch_size', BATCH_SIZES)
+
+        x_batches, y_batches = create_batches(x_train, y_train, batch_size, max_length=256)
+        val_batches = create_batches(x_val, y_val, batch_size, max_length=256)
+
+        torch.manual_seed(seed)
+        model = build_model(trial, len(i2w), numcls)
+        optimizer = optim.Adam(model.parameters(), lr=lr)
+
+        best_accuracy = 0.0
+        for epoch in range(1, max_epochs + 1):
+            train_epoch(model, optimizer, x_batches, y_batches)
+            accuracy = evaluate(model, val_batches)
+            best_accuracy = max(best_accuracy, accuracy)
+
+            trial.report(accuracy, epoch)
+            if trial.should_prune():
+                raise optuna.TrialPruned()
+
+        return best_accuracy
+
+    return objective
+
+
+def search(dataset_loader, build_model, n_trials, seed, max_epochs=MAX_EPOCHS):
+    """Successive halving: at epochs 3, 9, 27, ... only the best third of the trials continues."""
+    study = optuna.create_study(direction="maximize",
+                                sampler=optuna.samplers.TPESampler(seed=seed),
+                                pruner=optuna.pruners.SuccessiveHalvingPruner(min_resource=3, reduction_factor=3))
+    study.optimize(make_objective(dataset_loader, build_model, max_epochs, seed), n_trials=n_trials)
+    return study
 
 
 if __name__ == "__main__":
-    (x_train, y_train), (x_val, y_val), (i2w, w2i), numcls = load_imdb(final=False)
-    results = {}
-    seeds = range(42, 51)
-    for seed in seeds:
+    output = Path("results/q5")
+    output.mkdir(parents=True, exist_ok=True)
 
-        for loader in [load_imdb, load_imdb_synth, load_xor]:
-            results[loader.__name__] = search(loader, "select")
+    for loader in [load_imdb_synth, load_xor]:
+        study = search(loader, simple_attention_model, n_trials=60, seed=0)
+        study.trials_dataframe().to_csv(output / f"{loader.__name__}.csv", index=False)
+        print(f"{loader.__name__}: best validation accuracy {study.best_value:.4f}, {study.best_params}")
