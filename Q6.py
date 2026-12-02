@@ -4,13 +4,14 @@ from torch import nn
 
 class FullSelfAttention(nn.Module):
 
-    def __init__(self, emb, heads):
+    def __init__(self, emb, heads, mask=None):
         super().__init__()
         self.heads = heads
         self.to_keys = nn.Linear(emb, emb)
         self.to_queries = nn.Linear(emb, emb)
         self.to_values = nn.Linear(emb, emb)
         self.w_o = nn.Linear(emb, emb)
+        self.mask = mask
 
     def forward(self, x):
         batch, time, emb = x.size()
@@ -30,6 +31,8 @@ class FullSelfAttention(nn.Module):
 
         weights = q @ k.transpose(-2, -1)
         scaled = weights / (hemb ** 0.5)
+        if self.mask is not None:
+            scaled = self.mask(scaled)
         normalise = torch.softmax(scaled, dim=-1)
         output = (normalise @ v).transpose(1, 2).reshape(batch, time, emb)
         return self.w_o(output)

@@ -1,41 +1,21 @@
 import torch
 from torch import nn
 import matplotlib.pyplot as plt
+from functools import partial
 
 from data import load_toy
 from Q6 import FullSelfAttention
 from Q9 import TransformerBlock
 from Q10 import get_batch
+    
+def causal_mask(scaled):
+    time = scaled.size(-1)
+    rows, cols = torch.triu_indices(time, time, offset=1)
+    scaled = scaled.clone()
+    scaled[...,rows,cols] = float("-inf")
+    return scaled
 
-class CausalSelfAttention(FullSelfAttention):
-
-    def forward(self, x):
-        batch, time, emb = x.size()
-        k = self.to_keys(x)
-        q = self.to_queries(x)
-        v = self.to_values(x)
-
-        hemb = emb // self.heads
-
-        k = k.view(batch, time, self.heads, hemb)
-        q = q.view(batch, time, self.heads, hemb)
-        v = v.view(batch, time, self.heads, hemb)
-
-        k = k.transpose(1, 2)
-        q = q.transpose(1, 2)
-        v = v.transpose(1, 2)
-
-        weights = q @ k.transpose(-2, -1)
-        scaled = weights / (hemb ** 0.5)
-
-        rows, cols = torch.triu_indices(time, time, offset=1)
-
-        scaled[...,rows,cols] = float("-inf")
-
-        normalise = torch.softmax(scaled, dim=-1)
-        output = (normalise @ v).transpose(1, 2).reshape(batch, time, emb)
-        return self.w_o(output)
-
+CausalSelfAttention = partial(FullSelfAttention, mask=causal_mask)
 
 class LanguageModel(nn.Module):
 
@@ -55,7 +35,7 @@ class LanguageModel(nn.Module):
         positions = torch.arange(time)
         positions_embedded = self.position_embedding(positions)
 
-        embedded += positions_embedded
+        embedded = embedded + positions_embedded
         blocks = self.blocks(embedded)
 
         output = self.output(blocks)
@@ -89,20 +69,17 @@ def train(model, data, batch_size, context_size, steps, lr):
 
     return losses
 
-
 if __name__ == "__main__":
-
+    torch.manual_seed(0)
     (train_data, val_data), (i2c, c2i) = load_toy(final=False)
-
     vocab_size = len(i2c)
-
     model = LanguageModel(vocab_size=vocab_size)
 
     losses = train(
         model,
         train_data,
         batch_size=4,
-        context_size=32,
+        context_size=256,
         steps=100,
         lr=0.001
     )
@@ -114,5 +91,5 @@ if __name__ == "__main__":
     plt.xlabel("Training step")
     plt.ylabel("Cross-entropy loss")
     plt.title("Q11 - Training loss")
-    plt.savefig("Q11_training_loss.png")
+    plt.savefig("plots/Q11_training_loss.png")
     plt.show()
