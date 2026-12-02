@@ -11,12 +11,22 @@ from Q3 import train_epoch, evaluate, log_epoch
 from Q4 import VanillaSelfAttentionLayer, run
 from data import load_imdb_synth, load_xor, load_imdb
 
-MAX_EPOCHS = 81
+MAX_EPOCHS = 100
 BATCH_SIZES = [8, 16, 32, 64, 128]
+SOLVED_ACCURACY = 0.99
 
 
 def simple_attention_model(trial, vocab_size, num_classes):
     return Net(vocab_size, num_classes, "select", attention=VanillaSelfAttentionLayer())
+
+
+def make_optimizer(trial, model, lr):
+    name = trial.suggest_categorical('optimizer', ['adam', 'adamw', 'sgd'])
+    if name == 'sgd':
+        return optim.SGD(model.parameters(), lr=lr, momentum=0.9)
+    if name == 'adamw':
+        return optim.AdamW(model.parameters(), lr=lr)
+    return optim.Adam(model.parameters(), lr=lr)
 
 
 def make_objective(dataset_loader, build_model, log_dir, max_epochs, seed):
@@ -24,7 +34,8 @@ def make_objective(dataset_loader, build_model, log_dir, max_epochs, seed):
     (x_train, y_train), (x_val, y_val), (i2w, w2i), numcls = dataset_loader()
 
     def objective(trial):
-        lr = trial.suggest_float('lr', 1e-4, 3e-2, log=True)
+        # the range reaches 1e-1 because sgd needs larger steps than adam
+        lr = trial.suggest_float('lr', 1e-4, 1e-1, log=True)
         batch_size = trial.suggest_categorical('batch_size', BATCH_SIZES)
 
         x_batches, y_batches = create_batches(x_train, y_train, batch_size, max_length=256)
@@ -32,7 +43,7 @@ def make_objective(dataset_loader, build_model, log_dir, max_epochs, seed):
 
         torch.manual_seed(seed)
         model = build_model(trial, len(i2w), numcls)
-        optimizer = optim.Adam(model.parameters(), lr=lr)
+        optimizer = make_optimizer(trial, model, lr)
 
         best_accuracy = 0.0
         with SummaryWriter(f"{log_dir}/trial_{trial.number}", flush_secs=10) as writer:
@@ -41,6 +52,9 @@ def make_objective(dataset_loader, build_model, log_dir, max_epochs, seed):
                 accuracy = evaluate(model, val_batches)
                 best_accuracy = max(best_accuracy, accuracy)
                 log_epoch(writer, epoch, train_loss, accuracy)
+
+                if accuracy >= SOLVED_ACCURACY:
+                    break
 
                 trial.report(accuracy, epoch)
                 if trial.should_prune():
@@ -55,7 +69,7 @@ def search(dataset_loader, build_model, log_dir, n_trials, seed, max_epochs=MAX_
     """Successive halving: at epochs 3, 9, 27, ... only the best third of the trials continues."""
     study = optuna.create_study(direction="maximize",
                                 sampler=optuna.samplers.TPESampler(seed=seed),
-                                pruner=optuna.pruners.SuccessiveHalvingPruner(min_resource=3, reduction_factor=3))
+                                pruner=optuna.pruners.NopPruner())
     study.optimize(make_objective(dataset_loader, build_model, log_dir, max_epochs, seed), n_trials=n_trials)
     return study
 
@@ -67,12 +81,10 @@ if __name__ == "__main__":
     studies = {}
 
     for loader in [load_imdb_synth, load_xor]:
-        study = search(loader, simple_attention_model, f"runs/q5/{loader.__name__}", n_trials=60, seed=0)
+        study = search(loader, simple_attention_model, f"runs/q5/{loader.__name__}", n_trials=30, seed=0)
         studies[loader.__name__] = study
         study.trials_dataframe().to_csv(output / f"{loader.__name__}.csv", index=False)
         print(f"{loader.__name__}: best validation accuracy {study.best_value:.4f}, {study.best_params}")
 
     # run imdb with no tuning compare with tuned parameters for the synth imdb task (cheaper, maybe we will have some transfer learning)
-    run(load_imdb, "select", {"seed": 0, "batch_size": 64, "lr": 1e-3, "epochs": 5})
-    imdb_hyperparams = {**studies["load_imdb_synth"].best_params, "seed": 0, "epochs": 5}
-    run(load_imdb, "select", imdb_hyperparams)
+    run(load_imdb, "select", {"seed": 0, "batch_size": 32, "lr": 3e-3, "epochs": 5})
