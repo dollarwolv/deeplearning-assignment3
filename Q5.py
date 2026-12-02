@@ -78,13 +78,11 @@ if __name__ == "__main__":
     torch.set_num_threads(1)
     output = Path("results/q5")
     output.mkdir(parents=True, exist_ok=True)
-    studies = {}
 
     for loader in [load_imdb_synth, load_xor]:
         study = search(loader, simple_attention_model, f"runs/q5/{loader.__name__}", n_trials=30, seed=0)
-        studies[loader.__name__] = study
         study.trials_dataframe().to_csv(output / f"{loader.__name__}.csv", index=False)
         print(f"{loader.__name__}: best validation accuracy {study.best_value:.4f}, {study.best_params}")
 
     # run imdb with "guessed" tuning from the runs
-    run(load_imdb, "select", {"seed": 0, "batch_size": 32, "lr": 3e-3, "epochs": 5},"q5")
+    run(load_imdb, "select", {"seed": 0, "batch_size": 32, "lr": 3e-3, "epochs": 5}, "runs/q5")
