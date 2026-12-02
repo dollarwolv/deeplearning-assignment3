@@ -17,13 +17,13 @@ class VanillaSelfAttentionLayer(nn.Module):
         return normalise @ x
 
 
-def run(dataset_loader, pool, hyperparams,q_num):
+def run(dataset_loader, pool, hyperparams,q_num, attention = VanillaSelfAttentionLayer()):
     """run one experiment"""
     (x_train, y_train), (x_val, y_val), (i2w, w2i), numcls = dataset_loader()
     train_batches = create_batches(x_train, y_train, hyperparams['batch_size'], max_length=256)
     val_batches = create_batches(x_val, y_val, hyperparams['batch_size'], max_length=256)
     torch.manual_seed(hyperparams['seed'])
-    model = Net(len(i2w), numcls, pool, attention=VanillaSelfAttentionLayer())
+    model = Net(len(i2w), numcls, pool, attention=attention)
     with SummaryWriter(f"runs/{q_num}/{dataset_loader.__name__}_{pool}", flush_secs=10) as writer:
         return train(model, (train_batches, val_batches), epochs=hyperparams['epochs'],
                      lr=hyperparams['lr'], writer=writer)
