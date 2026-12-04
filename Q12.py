@@ -10,6 +10,7 @@ from Q6 import FullSelfAttention
 from Q10 import get_batch
 from Q11 import LanguageModel, train
 
+
 @torch.no_grad()
 def evaluate_language_model(model, data, batch_size, context_size, num_samples):
     model.eval()
@@ -30,28 +31,66 @@ def evaluate_language_model(model, data, batch_size, context_size, num_samples):
     return total_loss / num_samples
 
 
+def tune_learning_rate(
+    train_data, val_data, vocab_size, batch_size, context_size, steps
+):
+    learning_rates = (0.0003, 0.001, 0.003)
+    best_model = None
+    best_learning_rate = None
+    best_loss = math.inf
+
+    for learning_rate in learning_rates:
+        # give each trial the same starting weights and training batches
+        torch.manual_seed(0)
+        model = LanguageModel(vocab_size=vocab_size, context_size=context_size)
+        train(model, train_data, batch_size, context_size, steps, lr=learning_rate)
+
+        # compare all trials on the same randomly sampled validation slices
+        torch.manual_seed(1)
+        validation_loss = evaluate_language_model(
+            model, val_data, batch_size, context_size, num_samples=50
+        )
+        print(
+            f"Learning rate {learning_rate:g}: {validation_loss:.4f} bits per character"
+        )
+        if validation_loss < best_loss:
+            best_loss = validation_loss
+            best_learning_rate = learning_rate
+            best_model = model
+
+    if best_model is None:
+        raise RuntimeError("No learning rate produced a finite validation loss.")
+
+    return best_model, best_learning_rate
+
+
 if __name__ == "__main__":
-    torch.manual_seed(0)
     (train_data, val_data), (i2c, c2i) = load_toy(final=False)
     vocab_size = len(i2c)
-    model = LanguageModel(vocab_size=vocab_size)
+    batch_size = 4
+    context_size = 256
+    training_steps = 100
+    validation_batches = 1000
 
+    trained_model, learning_rate = tune_learning_rate(
+        train_data, val_data, vocab_size, batch_size, context_size, training_steps
+    )
+    print(f"Selected learning rate: {learning_rate:g}")
+
+    # recreate the starting model and evaluate both models on the same slices.
+    torch.manual_seed(0)
+    untrained_model = LanguageModel(vocab_size=vocab_size, context_size=context_size)
+    torch.manual_seed(2)
     average_loss_before_training = evaluate_language_model(
-        model, val_data, 4, 256, 1000
+        untrained_model, val_data, batch_size, context_size, validation_batches
     )
-    print(
-        f"before: {average_loss_before_training}"
-    )
+    print(f"Before: {average_loss_before_training:.4f} bits per character")
 
-    losses = train(
-        model, train_data, batch_size=4, context_size=256, steps=100, lr=0.001
+    torch.manual_seed(2)
+    average_loss_after_training = evaluate_language_model(
+        trained_model, val_data, batch_size, context_size, validation_batches
     )
-
-    average_loss_after_training = evaluate_language_model(model, val_data, 4, 256, 1000)
-
-    print(
-        f"After: {average_loss_after_training}"
-    )
+    print(f"After: {average_loss_after_training:.4f} bits per character")
 
     plot_dir = Path(__file__).resolve().parent / "plots"
     plot_dir.mkdir(exist_ok=True)
