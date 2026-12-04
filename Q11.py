@@ -19,7 +19,7 @@ CausalSelfAttention = partial(FullSelfAttention, mask=causal_mask)
 
 class LanguageModel(nn.Module):
 
-    def __init__(self,vocab_size, emb=300, heads=6, context_size=256, depth=6, dropout=0.1):
+    def __init__(self, vocab_size, emb=300, heads=6, context_size=256, depth=6, dropout=0.1):
         super().__init__()
         self.embedding = nn.Embedding(vocab_size, emb)
         self.position_embedding = nn.Embedding(context_size, emb)
