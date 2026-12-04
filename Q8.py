@@ -5,7 +5,7 @@ from Q4 import VanillaSelfAttentionLayer
 from Q5 import search, simple_attention_model
 from data import load_xor
 
-def positional_attention_model(trial, vocab_size, num_classes):
+def positional_attention_model(vocab_size, num_classes):
     return Net(vocab_size, num_classes, "select",attention=VanillaSelfAttentionLayer(), positioning=True)
 
 if __name__ == "__main__":
