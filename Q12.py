@@ -2,6 +2,7 @@ import torch
 from torch import nn
 import matplotlib.pyplot as plt
 from functools import partial
+from pathlib import Path
 import math
 
 from data import load_toy
@@ -51,3 +52,20 @@ if __name__ == "__main__":
     print(
         f"After: {average_loss_after_training}"
     )
+
+    plot_dir = Path(__file__).resolve().parent / "plots"
+    plot_dir.mkdir(exist_ok=True)
+
+    fig, ax = plt.subplots(figsize=(6, 4))
+    bars = ax.bar(
+        ["Before training", "After training"],
+        [average_loss_before_training, average_loss_after_training],
+        color=["tab:blue", "tab:orange"],
+    )
+    ax.set_title("Q12 validation loss")
+    ax.set_ylabel("Loss (bits per character)")
+    ax.bar_label(bars, fmt="%.2f", padding=3)
+    ax.margins(y=0.15)
+    fig.tight_layout()
+    fig.savefig(plot_dir / "Q12_validation_loss.png", dpi=150)
+    plt.close(fig)
