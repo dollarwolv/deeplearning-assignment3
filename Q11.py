@@ -52,7 +52,7 @@ def train(model, data, batch_size, context_size, steps, lr):
 
     losses = []
     for i in range(steps):
-        batch = get_batch(data, batch_size,context_size + 1)
+        batch = get_batch(data, batch_size, context_size + 1)
         x = batch[:, :-1]
         y = batch[:, 1:]
 
