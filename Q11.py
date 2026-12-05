@@ -2,6 +2,7 @@ import torch
 from torch import nn
 import matplotlib.pyplot as plt
 from functools import partial
+from tqdm import trange
 
 from data import load_toy
 from Q6 import FullSelfAttention
@@ -51,7 +52,8 @@ def train(model, data, batch_size, context_size, steps, lr):
     model.train()
 
     losses = []
-    for i in range(steps):
+    progress = trange(steps, desc="Training", unit="batch")
+    for _ in progress:
         batch = get_batch(data, batch_size, context_size + 1)
         x = batch[:, :-1]
         y = batch[:, 1:]
@@ -64,8 +66,8 @@ def train(model, data, batch_size, context_size, steps, lr):
         loss.backward()
         optimizer.step()
 
-
-        losses.append(loss.item())  
+        losses.append(loss.item())
+        progress.set_postfix(loss=f"{losses[-1]:.3f}", refresh=False)
 
     return losses
 

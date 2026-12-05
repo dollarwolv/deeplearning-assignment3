@@ -4,6 +4,7 @@ import matplotlib.pyplot as plt
 from functools import partial
 from pathlib import Path
 import math
+from tqdm import trange
 
 from data import load_toy
 from Q6 import FullSelfAttention
@@ -17,7 +18,8 @@ def evaluate_language_model(model, data, batch_size, context_size, num_samples):
     loss_function = nn.CrossEntropyLoss()
 
     total_loss = 0
-    for i in range(num_samples):
+    progress = trange(num_samples, desc="Validation", unit="batch")
+    for batch_number, _ in enumerate(progress, start=1):
         batch = get_batch(data, batch_size, context_size + 1)
         x = batch[:, :-1]
         y = batch[:, -1]
@@ -27,6 +29,7 @@ def evaluate_language_model(model, data, batch_size, context_size, num_samples):
 
         batch_loss = loss_function(last_predictions, y) / math.log(2)
         total_loss += batch_loss.item()
+        progress.set_postfix(bits_per_char=f"{total_loss / batch_number:.3f}", refresh=False)
 
     return total_loss / num_samples
 
