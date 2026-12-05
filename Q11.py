@@ -43,7 +43,9 @@ class LanguageModel(nn.Module):
         return output
 
 
-def train(model, data, batch_size, context_size, steps, lr):
+def train(
+    model, data, batch_size, context_size, steps, lr, *, warmup_steps=0, start_step=0
+):
     optimizer = torch.optim.Adam(model.parameters(), lr=lr)
     
     # cross entropy loss already applies the softmax, hence no need for it later
@@ -52,8 +54,10 @@ def train(model, data, batch_size, context_size, steps, lr):
     model.train()
 
     losses = []
+    gradient_norms = []
+
     progress = trange(steps, desc="Training", unit="batch")
-    for _ in progress:
+    for step, _ in enumerate(progress, start=start_step + 1):
         batch = get_batch(data, batch_size, context_size + 1)
         x = batch[:, :-1]
         y = batch[:, 1:]
@@ -64,12 +68,21 @@ def train(model, data, batch_size, context_size, steps, lr):
         y = y.reshape(-1)
         loss = loss_function(predictions, y)
         loss.backward()
+
+        # clip gradients to improve training stability
+        grad_norm = nn.utils.clip_grad_norm_(model.parameters(), 1)
+        gradient_norms.append(grad_norm.item())
+
+        if warmup_steps > 0:
+            fraction = min(step / warmup_steps, 1.0)
+            optimizer.param_groups[0]["lr"] = lr * fraction
+
         optimizer.step()
 
         losses.append(loss.item())
         progress.set_postfix(loss=f"{losses[-1]:.3f}", refresh=False)
 
-    return losses
+    return losses, gradient_norms
 
 if __name__ == "__main__":
     torch.manual_seed(0)
@@ -77,7 +90,7 @@ if __name__ == "__main__":
     vocab_size = len(i2c)
     model = LanguageModel(vocab_size=vocab_size)
 
-    losses = train(
+    losses, _ = train(
         model,
         train_data,
         batch_size=4,
