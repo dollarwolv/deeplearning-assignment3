@@ -46,7 +46,8 @@ def tune_learning_rate(
         # give each trial the same starting weights and training batches
         torch.manual_seed(0)
         model = LanguageModel(vocab_size=vocab_size, context_size=context_size)
-        train(model, train_data, batch_size, context_size, steps, lr=learning_rate)
+        optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate)
+        train(model, optimizer, train_data, batch_size, context_size, steps)
 
         # compare all trials on the same randomly sampled validation slices
         torch.manual_seed(1)
