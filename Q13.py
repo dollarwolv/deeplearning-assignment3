@@ -74,7 +74,7 @@ if __name__ == "__main__":
     training_steps = 10_000
     # 625 batches of 16 = 10 000 validation samples
     validation_batches = 625
-    learning_rate = 0.0001
+    learning_rate = 0.001
     warmup_steps = 100
     temperature = 1.0
     seed_length = 16
