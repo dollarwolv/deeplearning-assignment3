@@ -48,8 +48,7 @@ def tune_learning_rate(
         optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate)
         train(model, optimizer, train_data, batch_size, context_size, steps)
 
-        # compare all trials on the same randomly sampled validation slices;
-        # 200 batches keep the noise below the gaps between learning rates
+        # compare all trials on the same randomly sampled validation slices
         torch.manual_seed(1)
         validation_loss = evaluate_language_model(
             model, val_data, batch_size, context_size, num_samples=200
