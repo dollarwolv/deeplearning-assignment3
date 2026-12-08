@@ -1,24 +1,27 @@
+from functools import partial
 from pathlib import Path
 
+import matplotlib.pyplot as plt
 import torch
 from torch import nn
-import matplotlib.pyplot as plt
-from functools import partial
 from tqdm import trange
 
-from data import load_toy
+from Q10 import get_batch
 from Q6 import FullSelfAttention
 from Q9 import TransformerBlock
-from Q10 import get_batch
-    
+from data import load_toy
+
+
 def causal_mask(scaled):
     time = scaled.size(-1)
     rows, cols = torch.triu_indices(time, time, offset=1)
     scaled = scaled.clone()
-    scaled[...,rows,cols] = float("-inf")
+    scaled[..., rows, cols] = float("-inf")
     return scaled
 
+
 CausalSelfAttention = partial(FullSelfAttention, mask=causal_mask)
+
 
 class LanguageModel(nn.Module):
 
@@ -29,8 +32,6 @@ class LanguageModel(nn.Module):
         blocks = [TransformerBlock(emb, CausalSelfAttention, heads, dropout) for i in range(depth)]
         self.blocks = nn.Sequential(*blocks)
         self.output = nn.Linear(emb, vocab_size)
-
-
 
     def forward(self, x):
         embedded = self.embedding(x)
@@ -46,10 +47,11 @@ class LanguageModel(nn.Module):
 
 
 def train(
-    model, data, batch_size, context_size, steps, lr, *, warmup_steps=0, start_step=0
+        model, optimizer, data, batch_size, context_size, steps, *, warmup_steps=0, start_step=0
 ):
-    optimizer = torch.optim.Adam(model.parameters(), lr=lr)
-    
+    # the caller creates the optimizer, so Adam keeps its state when training continues over several calls
+    lr = optimizer.defaults["lr"]
+
     # cross entropy loss already applies the softmax, hence no need for it later
     loss_function = nn.CrossEntropyLoss()
 
@@ -86,20 +88,21 @@ def train(
 
     return losses, gradient_norms
 
-if __name__ == "__main__":
 
+if __name__ == "__main__":
     torch.manual_seed(0)
     (train_data, val_data), (i2c, c2i) = load_toy(final=False)
     vocab_size = len(i2c)
     model = LanguageModel(vocab_size=vocab_size)
+    optimizer = torch.optim.Adam(model.parameters(), lr=0.001)
 
     losses, _ = train(
         model,
+        optimizer,
         train_data,
         batch_size=4,
         context_size=256,
         steps=100,
-        lr=0.001
     )
 
     print("Initial loss:", losses[0])
