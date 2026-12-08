@@ -5,28 +5,17 @@ from data import load_imdb
 
 
 class Net(nn.Module):
-    def __init__(self, vocab_size, num_classes, pool, attention=nn.Identity(), positioning = False):
+    def __init__(self, vocab_size, num_classes, pool, attention=nn.Identity(), position_embedding=nn.Identity()):
         super().__init__()
         self.embedding = nn.Embedding(vocab_size, embedding_dim=300)
         self.linear = nn.Linear(300, num_classes)
         self.attention = attention
         self.pool = pool
-        self.position = positioning #Q8
-        
-        if self.position:
-            self.position_embedding = nn.Embedding(256, 300)
+        self.position_embedding = position_embedding
 
     def forward(self, x):
         # batch of words -> embedding layer
-        embedded = self.embedding(x)
-        
-        #added positional embedding for Q8
-        if self.position:
-            time = x.size(1)
-            positions = torch.arange(time)
-            positions_embedded = self.position_embedding(positions)
-            embedded = embedded + positions_embedded
-                
+        embedded = self.position_embedding(self.embedding(x))
         attentioned = self.attention(embedded)
 
         # embedding layer -> chosen pool along time dimension
