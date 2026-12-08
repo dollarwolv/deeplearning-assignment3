@@ -11,6 +11,9 @@ from Q6 import FullSelfAttention
 from Q9 import TransformerBlock
 from data import load_toy
 
+# a GPU trains this model several times faster; on an M3 Pro the Apple GPU (mps) is about 4x the CPU
+DEVICE = "cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu"
+
 
 def causal_mask(scaled):
     time = scaled.size(-1)
@@ -36,7 +39,7 @@ class LanguageModel(nn.Module):
     def forward(self, x):
         embedded = self.embedding(x)
         time = x.size(1)
-        positions = torch.arange(time)
+        positions = torch.arange(time, device=x.device)
         positions_embedded = self.position_embedding(positions)
 
         embedded = embedded + positions_embedded
@@ -92,15 +95,16 @@ def train(
 if __name__ == "__main__":
     torch.manual_seed(0)
     (train_data, val_data), (i2c, c2i) = load_toy(final=False)
+    train_data = train_data.to(DEVICE)
     vocab_size = len(i2c)
-    model = LanguageModel(vocab_size=vocab_size)
+    model = LanguageModel(vocab_size=vocab_size).to(DEVICE)
     optimizer = torch.optim.Adam(model.parameters(), lr=0.001)
 
     losses, _ = train(
         model,
         optimizer,
         train_data,
-        batch_size=4,
+        batch_size=16,
         context_size=256,
         steps=100,
     )

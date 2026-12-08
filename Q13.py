@@ -11,7 +11,7 @@ import math
 from data import load_toy
 from Q6 import FullSelfAttention
 from Q10 import get_batch
-from Q11 import LanguageModel, train
+from Q11 import DEVICE, LanguageModel, train
 from Q12 import evaluate_language_model
 
 
@@ -68,18 +68,22 @@ def generate_text(
 if __name__ == "__main__":
     torch.manual_seed(0)
     (train_data, val_data), (i2c, c2i) = load_toy(final=False)
+    train_data, val_data = train_data.to(DEVICE), val_data.to(DEVICE)
     vocab_size = len(i2c)
-    batch_size = 8
+    # same batch size as Q12, so its tuned learning rate applies here
+    batch_size = 16
     context_size = 256
-    training_steps = 1250
-    validation_batches = 10000
+    # 5 checkpoints of 10 000 batches = the 50 000 batches the assignment asks for
+    training_steps = 10_000
+    # 625 batches of 16 = 10 000 validation samples
+    validation_batches = 625
     learning_rate = 0.0001
     warmup_steps = 100
     temperature = 1.0
     seed_length = 16
     predicted_str_len = 64
 
-    model = LanguageModel(vocab_size=vocab_size)
+    model = LanguageModel(vocab_size=vocab_size).to(DEVICE)
 
     optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate)
 
