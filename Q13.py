@@ -48,14 +48,15 @@ def generate_text(
 
         # predict next word in the sequence
         predictions = model(predicted_sequence)
-        last_predictions = predictions[:, -1, :]
+        # can also be solved with last_predictions.squeeze() but this is more informative and debuggable.
+        last_predictions = predictions[0, -1, :]
 
         # get the index of what that word is, then find that word
         predicted_word_idx = sample(last_predictions, temperature)
         predicted_word = vocab_lookup[predicted_word_idx]
 
         # append to predicted sequence as torch.tensor because model needs it to be a tensor
-        torch.cat(
+        predicted_sequence = torch.cat(
             (predicted_sequence, predicted_sequence.new_tensor([[predicted_word_idx]])),
             dim=1,
         )
@@ -80,6 +81,8 @@ if __name__ == "__main__":
 
     model = LanguageModel(vocab_size=vocab_size)
 
+    optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate)
+
     training_losses = []
     validation_steps = []
     validation_losses = []
@@ -101,11 +104,11 @@ if __name__ == "__main__":
     for _ in range(5):
         batch_losses, batch_gradient_norms = train(
             model,
+            optimizer,
             train_data,
             batch_size,
             context_size,
             training_steps,
-            learning_rate,
             warmup_steps=warmup_steps,
             start_step=len(training_losses), # count earlier batches so warmup doesn't restart at each checkpoint
         )
