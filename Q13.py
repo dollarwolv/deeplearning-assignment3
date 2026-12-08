@@ -1,18 +1,16 @@
+import math
+from datetime import datetime
+from pathlib import Path
+
+import matplotlib.pyplot as plt
 import torch
 import torch.distributions as dist
-from torch import nn
 import torch.nn.functional as F
-import matplotlib.pyplot as plt
-from datetime import datetime
-from functools import partial
-from pathlib import Path
-import math
 
-from data import load_toy
-from Q6 import FullSelfAttention
 from Q10 import get_batch
 from Q11 import DEVICE, LanguageModel, train
 from Q12 import evaluate_language_model
+from data import load_toy
 
 
 def sample(lnprobs, temperature=1.0):
@@ -32,7 +30,7 @@ def sample(lnprobs, temperature=1.0):
 
 
 def generate_text(
-    model, data, vocab_lookup, seed_length, predicted_str_len, temperature
+        model, data, vocab_lookup, seed_length, predicted_str_len, temperature
 ):
     model.eval()
 
@@ -45,7 +43,6 @@ def generate_text(
     predicted_sequence = seed
 
     for l in range(predicted_str_len):
-
         # predict next word in the sequence
         predictions = model(predicted_sequence)
         # can also be solved with last_predictions.squeeze() but this is more informative and debuggable.
@@ -114,11 +111,11 @@ if __name__ == "__main__":
             context_size,
             training_steps,
             warmup_steps=warmup_steps,
-            start_step=len(training_losses), # count earlier batches so warmup doesn't restart at each checkpoint
+            start_step=len(training_losses),  # count earlier batches so warmup doesn't restart at each checkpoint
         )
         training_losses.extend(batch_losses)
         gradient_norms.extend(batch_gradient_norms)
-        
+
         batches_completed = len(training_losses)
 
         average_log_loss = evaluate_language_model(
