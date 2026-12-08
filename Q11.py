@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import torch
 from torch import nn
 import matplotlib.pyplot as plt
@@ -85,6 +87,7 @@ def train(
     return losses, gradient_norms
 
 if __name__ == "__main__":
+
     torch.manual_seed(0)
     (train_data, val_data), (i2c, c2i) = load_toy(final=False)
     vocab_size = len(i2c)
@@ -106,5 +109,8 @@ if __name__ == "__main__":
     plt.xlabel("Training step")
     plt.ylabel("Cross-entropy loss")
     plt.title("Q11 - Training loss")
+    Path("plots").mkdir(parents=True, exist_ok=True)
+    # So the path will exist, currently the plots are in gitignore,
+    # we can change that, but when experimenting it can overload
     plt.savefig("plots/Q11_training_loss.png")
     plt.show()
