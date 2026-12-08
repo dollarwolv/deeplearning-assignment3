@@ -74,7 +74,7 @@ def make_objective(dataset_loader, build_model, log_dir, max_epochs, seed):
 
 
 def search(dataset_loader, build_model, log_dir, n_trials, seed, max_epochs=MAX_EPOCHS):
-    """Successive halving: at epochs 3, 9, 27, ... only the best third of the trials continues."""
+    """not successive halving anymore- no pruning at all. it is too time expensive so we just run less trials."""
     study = optuna.create_study(direction="maximize",
                                 sampler=optuna.samplers.TPESampler(seed=seed),
                                 pruner=optuna.pruners.NopPruner())
