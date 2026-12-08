@@ -1,15 +1,14 @@
+import math
+from pathlib import Path
+
+import matplotlib.pyplot as plt
 import torch
 from torch import nn
-import matplotlib.pyplot as plt
-from functools import partial
-from pathlib import Path
-import math
 from tqdm import trange
 
-from data import load_toy
-from Q6 import FullSelfAttention
 from Q10 import get_batch
-from Q11 import LanguageModel, train
+from Q11 import DEVICE, LanguageModel, train
+from data import load_toy
 
 
 @torch.no_grad()
@@ -35,7 +34,7 @@ def evaluate_language_model(model, data, batch_size, context_size, num_samples):
 
 
 def tune_learning_rate(
-    train_data, val_data, vocab_size, batch_size, context_size, steps
+        train_data, val_data, vocab_size, batch_size, context_size, steps
 ):
     learning_rates = (0.0003, 0.001, 0.003)
     best_model = None
@@ -45,14 +44,15 @@ def tune_learning_rate(
     for learning_rate in learning_rates:
         # give each trial the same starting weights and training batches
         torch.manual_seed(0)
-        model = LanguageModel(vocab_size=vocab_size, context_size=context_size)
+        model = LanguageModel(vocab_size=vocab_size, context_size=context_size).to(DEVICE)
         optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate)
         train(model, optimizer, train_data, batch_size, context_size, steps)
 
-        # compare all trials on the same randomly sampled validation slices
+        # compare all trials on the same randomly sampled validation slices;
+        # 200 batches keep the noise below the gaps between learning rates
         torch.manual_seed(1)
         validation_loss = evaluate_language_model(
-            model, val_data, batch_size, context_size, num_samples=50
+            model, val_data, batch_size, context_size, num_samples=200
         )
         print(
             f"Learning rate {learning_rate:g}: {validation_loss:.4f} bits per character"
@@ -70,11 +70,15 @@ def tune_learning_rate(
 
 if __name__ == "__main__":
     (train_data, val_data), (i2c, c2i) = load_toy(final=False)
+    train_data, val_data = train_data.to(DEVICE), val_data.to(DEVICE)
     vocab_size = len(i2c)
-    batch_size = 4
+    # the GPU processes about 150 slices per second at batch 16, 32 or 64, so 16 is the largest batch that still pays off
+    batch_size = 16
     context_size = 256
-    training_steps = 100
+    training_steps = 500
     validation_batches = 1000
+    print(f"batch {batch_size}, context {context_size}, {training_steps} steps per learning rate, "
+          f"{validation_batches} validation batches, emb 300, 6 heads, 6 blocks, dropout 0.1, on {DEVICE}")
 
     trained_model, learning_rate = tune_learning_rate(
         train_data, val_data, vocab_size, batch_size, context_size, training_steps
@@ -83,7 +87,7 @@ if __name__ == "__main__":
 
     # recreate the starting model and evaluate both models on the same slices.
     torch.manual_seed(0)
-    untrained_model = LanguageModel(vocab_size=vocab_size, context_size=context_size)
+    untrained_model = LanguageModel(vocab_size=vocab_size, context_size=context_size).to(DEVICE)
     torch.manual_seed(2)
     average_loss_before_training = evaluate_language_model(
         untrained_model, val_data, batch_size, context_size, validation_batches
