@@ -56,7 +56,8 @@ def train(
     lr = optimizer.defaults["lr"]
 
     # cross entropy loss already applies the softmax, hence no need for it later
-    loss_function = nn.CrossEntropyLoss()
+    # summed over all tokens and divided by their number, so the batch size and context length don't change the scale
+    loss_function = nn.CrossEntropyLoss(reduction="sum")
 
     model.train()
 
@@ -73,7 +74,7 @@ def train(
         predictions = model(x)
         predictions = predictions.reshape(-1, predictions.size(-1))
         y = y.reshape(-1)
-        loss = loss_function(predictions, y)
+        loss = loss_function(predictions, y) / y.numel()
         loss.backward()
 
         # clip gradients to improve training stability
