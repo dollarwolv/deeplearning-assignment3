@@ -1,3 +1,4 @@
+import json
 import math
 from datetime import datetime
 from pathlib import Path
@@ -64,7 +65,7 @@ def generate_text(
 
 if __name__ == "__main__":
     torch.manual_seed(0)
-    (train_data, val_data), (i2c, c2i) = load_toy(final=False)
+    (train_data, val_data), (i2c, c2i) = load_toy(ntrain=10_000_000, final=False)
     train_data, val_data = train_data.to(DEVICE), val_data.to(DEVICE)
     vocab_size = len(i2c)
     # same batch size as Q12, so its tuned learning rate applies here
@@ -93,6 +94,12 @@ if __name__ == "__main__":
     results_dir.mkdir(parents=True, exist_ok=True)
     timestamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
     samples_path = results_dir / f"generated_text_{timestamp}.txt"
+
+    validation_steps.append(0)
+    validation_losses.append(
+        evaluate_language_model(model, val_data, batch_size, context_size, validation_batches)
+    )
+    print(f"Validation loss after 0 batches: {validation_losses[0]:.4f} bits per character")
 
     generated_text = generate_text(
         model, val_data, i2c, seed_length, predicted_str_len, temperature
@@ -134,6 +141,14 @@ if __name__ == "__main__":
             samples_file.write(sample_entry)
         print(sample_entry, end="")
 
+    losses_path = results_dir / f"losses_{timestamp}.json"
+    losses_path.write_text(json.dumps({
+        "training_losses": training_losses,
+        "gradient_norms": gradient_norms,
+        "validation_steps": validation_steps,
+        "validation_losses": validation_losses,
+    }))
+
     # convert loss to bits to match the way validation does it
     # and plot training losses
     training_losses_in_bits = [loss / math.log(2) for loss in training_losses]
@@ -145,6 +160,7 @@ if __name__ == "__main__":
     plt.plot(validation_steps, validation_losses, "o-", label="Validation (last position)")
     plt.xlabel("Training batches completed")
     plt.ylabel("Loss (bits per character)")
+    plt.yscale("log")
     plt.title("Q13 - Training and validation loss")
     plt.legend()
     plt.tight_layout()
