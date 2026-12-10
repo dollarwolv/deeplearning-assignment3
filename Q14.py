@@ -110,7 +110,7 @@ if __name__ == "__main__":
     warmup_steps = 100
     temperature = 1.0
     seed_length = 16
-    predicted_str_len = 64
+    predicted_str_len = 128
 
     # An epoch here is a fixed number of batches sampled from the toy text
     steps_per_epoch = 500
@@ -173,7 +173,7 @@ if __name__ == "__main__":
 
 
     # write some text:
-    generated_text = generate_text(model, train_data, i2c, 24, 128, 1)
+    generated_text = generate_text(model, val_data, i2c, seed_length, predicted_str_len, temperature)
     print(f"Generated text after training: {generated_text}")
 
     samples_path = results_dir / f"generated_text_{timestamp}.txt"
