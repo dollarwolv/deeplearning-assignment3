@@ -1,5 +1,3 @@
-"""Learning-rate and epoch tuning for the Q14 toy language model."""
-
 import optuna
 import torch
 from pathlib import Path
