@@ -5,6 +5,7 @@ from matplotlib.ticker import MaxNLocator
 from tensorboard.backend.event_processing.event_accumulator import EventAccumulator
 
 CHANCE_ACCURACY = 0.5
+MEAN_POOL_BASELINE_ACCURACY = 0.877
 
 
 def read_run(run_dir):
@@ -78,6 +79,51 @@ def plot(title, run_dirs, output):
     print(f"saved {output}")
 
 
+def plot_learning_rates(output):
+    fig, (acc_ax, loss_ax) = plt.subplots(1, 2, figsize=(10, 3.5))
+
+    for lr in ["0.0001", "0.0003", "0.001"]:
+        accuracy, loss = read_run(f"runs/q9/lr_{lr}/load_imdb_select")
+        plot_curves(acc_ax, loss_ax, accuracy, loss, marker="o", markersize=3, label=f"lr {lr}")
+
+    acc_ax.axhline(MEAN_POOL_BASELINE_ACCURACY, color="black", linestyle="--", linewidth=0.8)
+    acc_ax.set(xlabel="epoch", ylabel="validation accuracy")
+    loss_ax.set(xlabel="epoch", ylabel="train loss")
+    for ax in (acc_ax, loss_ax):
+        ax.xaxis.set_major_locator(MaxNLocator(integer=True))
+    # the left panel has no empty corner for the legend
+    loss_ax.legend(loc="lower left")
+    fig.tight_layout()
+    fig.savefig(output, dpi=150)
+    print(f"saved {output}")
+
+
+def read_scalars(run_dir, tag):
+    event_file = sorted(Path(run_dir).glob("events.out.tfevents.*"))[-1]
+    events = EventAccumulator(str(event_file), size_guidance={"scalars": 0})
+    events.Reload()
+    return [scalar.value for scalar in events.Scalars(tag)]
+
+
+def plot_q14(output):
+    fig, (tuning_ax, training_ax) = plt.subplots(1, 2, figsize=(10, 3.5))
+    for lr in ["0.0003", "0.001", "0.003"]:
+        validation_loss = read_scalars(f"runs/q14/tuning/lr_{lr}", "validation/bits_per_character")
+        tuning_ax.plot(range(1, len(validation_loss) + 1), validation_loss, marker="o", markersize=3, label=f"lr {lr}")
+    tuning_ax.set(xlabel="epoch (500 batches)", ylabel="validation loss (bits per character)")
+    tuning_ax.xaxis.set_major_locator(MaxNLocator(integer=True))
+    tuning_ax.legend()
+
+    full_run = sorted(Path("runs/q14/full").iterdir())[-1]
+    training_loss = read_scalars(full_run, "loss/train_bits_per_character")
+    training_ax.plot(range(1, len(training_loss) + 1), training_loss)
+    training_ax.set(xlabel="batch", ylabel="training loss (bits per character)")
+
+    fig.tight_layout()
+    fig.savefig(output, dpi=150)
+    print(f"saved {output}")
+
+
 if __name__ == "__main__":
     output = Path("plots")
     output.mkdir(exist_ok=True)
@@ -88,6 +134,9 @@ if __name__ == "__main__":
     }
     for name, run_dirs in comparisons.items():
         plot(name, run_dirs, output / f"{name}.png")
+
+    plot_learning_rates(output / "q9_learning_rates.png")
+    plot_q14(output / "q14_curves.png")
 
     table = [
         "runs/q3/load_xor_select", "runs/q5/load_xor", "runs/q7/load_xor",

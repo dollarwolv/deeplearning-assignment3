@@ -4,12 +4,22 @@ from pathlib import Path
 from datetime import datetime
 from torch.utils.tensorboard import SummaryWriter
 from math import log
+import random
 
 from Q11 import DEVICE, LanguageModel, train
 from Q12 import evaluate_language_model
 from Q13 import generate_text
 
-from data import load_toy
+from data import load_toy, gen_sentence, t
+
+
+def load_test_text(c2i, length, seed):
+    """Toy text from a seed that load_toy uses for neither its training nor its validation text."""
+    random.seed(seed)
+    text = ""
+    while len(text) < length:
+        text += gen_sentence() + " . "
+    return t(c2i[character] for character in text)
 
 
 def tune_learning_rate(
@@ -98,7 +108,7 @@ if __name__ == "__main__":
     warmup_steps = 100
     temperature = 1.0
     seed_length = 16
-    predicted_str_len = 64
+    predicted_str_len = 128
 
     # An epoch here is a fixed number of batches sampled from the toy text
     steps_per_epoch = 500
@@ -115,9 +125,6 @@ if __name__ == "__main__":
         warmup_steps=warmup_steps,
     )
 
-    for trial in study.trials:
-        learning_rate = trial.params["lr"]
-
     learning_rate = study.best_params["lr"]
     epochs = study.best_trial.user_attrs["best_epoch"]
     print(
@@ -129,13 +136,10 @@ if __name__ == "__main__":
     model = LanguageModel(vocab_size=vocab_size, context_size=context_size).to(DEVICE)
     optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate)
 
-    results_dir = Path(__file__).resolve().parent / "results" / "q13"
+    results_dir = Path(__file__).resolve().parent / "results" / "q14"
     results_dir.mkdir(parents=True, exist_ok=True)
     timestamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
     log_dir = Path(__file__).resolve().parent / "runs" / "q14" / "full" / timestamp
-
-    (train_data, test_data), (i2c, c2i) = load_toy(final=True, ntrain=10000000, ntest=4000000)
-    train_data, test_data = train_data.to(DEVICE), test_data.to(DEVICE)
 
     with SummaryWriter(log_dir) as writer:
         for epoch in range(epochs):
@@ -156,18 +160,18 @@ if __name__ == "__main__":
 
             writer.flush()
 
-    # Keep the vocabulary and held-out validation split used by the tuning runs
-    torch.manual_seed(1)
-    evaluation = evaluate_language_model(
-        model, test_data, batch_size, context_size, num_samples=validation_batches
-    )
+    # seed 0 makes the training text and seed 1 the validation text
+    test_data = load_test_text(c2i, 4_000_000, seed=2).to(DEVICE)
+    for name, data in [("validation", val_data), ("test", test_data)]:
+        torch.manual_seed(1)
+        loss = evaluate_language_model(model, data, batch_size, context_size, num_samples=validation_batches)
+        print(f"Final {name} loss: {loss:.4f} bits/character")
 
     torch.save(model.state_dict(), Path(__file__).resolve().parent / "q14")
-    print(f"Final test loss: {evaluation:.4f} bits/character")
 
 
     # write some text:
-    generated_text = generate_text(model, train_data, i2c, 24, 128, 1)
+    generated_text = generate_text(model, val_data, i2c, seed_length, predicted_str_len, temperature)
     print(f"Generated text after training: {generated_text}")
 
     samples_path = results_dir / f"generated_text_{timestamp}.txt"
